@@ -1,29 +1,6 @@
-    #!/bin/bash
+#!/bin/bash
 
 set -eu -o pipefail
-
-new_cfg=/usr/local/etc/ncp-recommended.cfg
-[[ -f "${new_cfg}" ]] || { echo "Already on the lastest recommended distribution. Abort." >&2; exit 1; }
-
-echo "
->>> ATTENTION <<<
-This is a dangerous process that is only guaranteed to work properly if you
-have not made manual changes in the system. Backup the SD card first and
-proceed at your own risk.
-
-Note that this is not a requirement for NCP to continue working properly.
-The current distribution will keep receiving updates for some time.
-
-Do you want to continue? [y/N]"
-
-if [[ "${DEBIAN_FRONTEND:-}" == "noninteractive" ]] || ! [[ -t 0 ]]
-then
-  echo "Noninteractive environment detected. Automatically proceeding in 30 seconds..."
-  sleep 30
-else
-  read -n1 -r key
-  [[ "${key,,}" == y ]] || exit 0
-fi
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -66,8 +43,8 @@ sudo apt-get --purge  autoremove -y
 apt-get install -y --no-install-recommends exfatprogs
 
 #mkdir -p /etc/systemd/system/php8.1-fpm.service.d
-#echo '[Service]' > /etc/systemd/system/php8.1-fpm.service.d/ncp.conf
-#echo 'ExecStartPre=mkdir -p /var/run/php' >> /etc/systemd/system/php8.1-fpm.service.d/ncp.conf
+#echo '[Service]' > /etc/systemd/system/php8.1-fpm.service.d/ncp-ci.conf
+#echo 'ExecStartPre=mkdir -p /var/run/php' >> /etc/systemd/system/php8.1-fpm.service.d/ncp-ci.conf
 #[[ "$INIT_SYSTEM" != "systemd" ]] || { systemctl daemon-reload && systemctl restart php8.1-fpm; }
 
 restore_maintenance_mode

@@ -25,11 +25,11 @@ export DEBIAN_FRONTEND=noninteractive
 install()
 {
     if false;then
-        # Setup apt repository for php 8
-        if [ ! -f /etc/apt/sources.list.d/php.list ] || [ ! -f /etc/apt/trusted.gpg.d/php.gpg ];then
-            wget -O /etc/apt/trusted.gpg.d/php.gpg https://packages.sury.org/php/apt.gpg
-            echo "deb https://packages.sury.org/php/ ${RELEASE%-security} main" > /etc/apt/sources.list.d/php.list
-        fi
+    set -x
+    # Setup apt repository for php 8
+    wget -O /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
+    dpkg -i /tmp/debsuryorg-archive-keyring.deb
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list
     fi
     apt-get update
     $APTINSTALL apt-utils cron curl
@@ -41,9 +41,9 @@ install()
 
     # Create systemd users to keep uids persistent between containers
     install_with_shadow_workaround --no-install-recommends systemd
-    $APTINSTALL -t $RELEASE php${PHPVER} php${PHPVER}-curl php${PHPVER}-gd php${PHPVER}-fpm php${PHPVER}-cli php${PHPVER}-opcache \
+    $APTINSTALL -t $RELEASE php${PHPVER} php${PHPVER}-curl php${PHPVER}-gd php${PHPVER}-fpm php${PHPVER}-cli \
                             php${PHPVER}-mbstring php${PHPVER}-xml php${PHPVER}-zip php${PHPVER}-fileinfo php${PHPVER}-ldap \
-                            php${PHPVER}-intl php${PHPVER}-bz2
+                            php${PHPVER}-intl php${PHPVER}-bz2 php${PHPVER}-apcu
 
     mkdir -p /run/php
 
@@ -67,6 +67,15 @@ install()
     ##########################################
 
     install_template "php/opcache.ini.sh" "/etc/php/${PHPVER}/mods-available/opcache.ini" --defaults
+    phpenmod -v "${PHPVER}" -s fpm opcache
+    systemctl reload "php${PHPVER}-fpm"
+
+    # systemd drop-in: allow write access to NCP paths blocked by ProtectSystem=full
+    mkdir -p /var/www/ncp-web
+    chown www-data:www-data /var/www/ncp-web
+    install_template "systemd/php-fpm.service.d.ncp.conf.sh" \
+      "/etc/systemd/system/php${PHPVER}-fpm.service.d/ncp.conf"
+    systemctl daemon-reload
 
     a2enmod http2
     a2enconf http2
@@ -77,6 +86,7 @@ install()
     a2enmod dir
     a2enmod mime
     a2enmod ssl
+    a2enmod remoteip
 
     echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
@@ -103,7 +113,8 @@ install()
   done
 
   cd /tmp
-  mariadb-secure-installation <<EOF
+  SECURE_INSTALL="$(command -v mariadb-secure-installation || command -v mysql_secure_installation)"
+  "$SECURE_INSTALL" <<EOF
 $DBPASSWD
 y
 $DBPASSWD
@@ -113,6 +124,11 @@ y
 y
 y
 EOF
+
+  php --version | grep "PHP ${PHPVER}" || {
+    echo "Unexpected default PHP version (expected: ${PHPVER})!"
+    return 1
+  }
 }
 
 configure() { :; }

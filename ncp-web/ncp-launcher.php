@@ -16,12 +16,17 @@ $cfg_dir = '/usr/local/etc/ncp-config.d/';
 $l10nDir = "l10n";
 ignore_user_abort(true);
 
+function bash_escape_arg($arg): string
+{
+  return "'" . str_replace("'", "\\'", $arg) . "'";
+}
+
 //
 // language
 //
 require("L10N.php");
 try {
-  $l = new L10N($_SERVER["HTTP_ACCEPT_LANGUAGE"], $l10nDir, $cfg_dir);
+  $l = new L10N(($_SERVER["HTTP_ACCEPT_LANGUAGE"] ?? ''), $l10nDir, $cfg_dir);
 } catch (Exception $e) {
   die(json_encode("<p class='error'>Error while loading localizations!</p>"));
 }
@@ -105,7 +110,7 @@ if ( $_POST['action'] == "launch" && $_POST['config'] )
   echo ' "output": "" , ';
   echo ' "ret": ';
 
-  exec( 'bash -c "sudo /home/www/ncp-launcher.sh ' . $ncp_app . '"' , $output , $ret );
+  exec( 'bash -c "sudo /home/www/ncp-launcher.sh ' . bash_escape_arg($ncp_app) . '"' , $output , $ret );
   echo '"' . $ret . '" }';
 }
 
@@ -154,6 +159,17 @@ else if ( $_POST['action'] == "info" )
   echo ' "table": '       . json_encode( $table       ) . ' , ';
   echo ' "suggestions": ' . json_encode( $suggestions ) . ' , ';
   echo ' "ret": "'        . $ret                        . '" }';
+} else if ($_POST['action'] == "set-url") {
+  if (!$_POST['url']) {
+    exit('{ "output": "domain can\'t be empty", "ret": 1 }');
+  }
+  echo '{ "token": "' . getCSRFToken() . '",';               // Get new token
+  exec("/usr/bin/php /var/www/nextcloud/occ config:system:set overwrite.cli.url --value " . bash_escape_arg($_POST['url']),
+      $out, $ret);
+  exec("/usr/bin/bash -c 'echo \"url set to: ". bash_escape_arg($_POST['url']) ."\" >> /var/log/ncp.log'");
+  exec("/usr/bin/bash -c 'echo \"". htmlspecialchars(join("\n", $out), ENT_QUOTES, "UTF-8") ."\" >> /var/log/ncp.log'");
+  echo  ' "out": "' . htmlspecialchars(join("\n", $out), ENT_QUOTES, "UTF-8") . '", ';
+  echo  ' "ret": "' . $ret . '"}';
 }
 
 //

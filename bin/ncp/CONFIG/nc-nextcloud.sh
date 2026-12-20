@@ -60,6 +60,10 @@ install()
   sed -i 's|# rename-command CONFIG ""|rename-command CONFIG ""|'  $REDIS_CONF
   sed -i "s|^port.*|port 0|"                                       $REDIS_CONF
   echo "maxmemory $REDIS_MEM" >> $REDIS_CONF
+  if [[ "$ARMBIAN_BUILD" == "yes" ]]
+  then
+    echo "ignore-warnings ARM64-COW-BUG" >> $REDIS_CONF
+  fi
   echo 'vm.overcommit_memory = 1' >> /etc/sysctl.conf
 
   if is_lxc; then
@@ -78,6 +82,25 @@ EOF
   service redis-server restart
   update-rc.d redis-server enable
   clear_opcache
+
+  # NC service workers
+  cat > /etc/systemd/system/nextcloud-ai-worker@.service <<'EOF'
+[Unit]
+Description=Nextcloud AI worker %i
+After=network.target
+
+[Service]
+ExecStart=php occ background-job:worker -t 60 'OC\\TaskProcessing\\SynchronousBackgroundJob'
+Restart=always
+StartLimitInterval=60
+StartLimitBurst=10
+WorkingDirectory=/var/www/nextcloud
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 
   # service to randomize passwords on first boot
   mkdir -p /usr/lib/systemd/system
@@ -157,10 +180,12 @@ configure()
   if [[ -z "${OPCACHEDIR}" ]]
   then
     install_template "php/opcache.ini.sh" "/etc/php/${PHPVER}/mods-available/opcache.ini" --defaults
+    systemctl reload "php${PHPVER}-fpm"
   else
     mkdir -p "$OPCACHEDIR"
     chown -R www-data:www-data "$OPCACHEDIR"
     install_template "php/opcache.ini.sh" "/etc/php/${PHPVER}/mods-available/opcache.ini"
+    systemctl reload "php${PHPVER}-fpm"
   fi
 
   ## RE-CREATE DATABASE TABLE

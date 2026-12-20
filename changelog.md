@@ -1,5 +1,72 @@
 # NextcloudPi Changelog
 
+## [v1.59.0](https://github.com/nextcloud/nextcloudpi/tree/v1.59.0) (2026-11-06) Support for Nextcloud 34 and PHP 8.5
+
+### Changes
+
+- Adds support for Nextcloud 34
+- Adds support for PHP 8.5
+- Updates to Armbian base v26.08
+
+### Fixes
+
+- Fixes dist-upgrade on latest armbian versions by adding support for migrating new-style apt sources ([#2149](https://github.com/nextcloud/nextcloudpi/issues/2149))
+
+## [v1.58.0](https://github.com/nextcloud/nextcloudpi/tree/v1.58.0) (2026-06-29) Support for Debian 13 (dist-upgrade)
+
+### NOTE
+
+This release does not have downloadable images due to unsolved issues with the build system. Please download an earlier version and upgrade from there (run `ncp-update`).
+
+### Changes
+
+- Support updating to Debian 13 (dist-upgrade) (thanks @MagelanM)
+
+### Fixes
+
+- Disable OCSP stapling for self-signed certificates (thanks @MagelanM)
+
+## [v1.57.1](https://github.com/nextcloud/nextcloudpi/tree/v1.57.1) (2026-04-14) Various fixes
+
+### Fixes
+
+- Fail gracefully when parsing invalid backup cache ([#2105](https://github.com/nextcloud/nextcloudpi/pull/2105), thanks @Dominik0101)
+- security: Properly escape all bash arguments in ncp-web (ncp-launcher.php)
+- Make sure, sury repository key is updated from pkg sources (fixes [#2104](https://github.com/nextcloud/nextcloudpi/issues/2104))
+- Fix broken ncp-preview-generator cronjob script (fixes [#2107](https://github.com/nextcloud/nextcloudpi/issues/2107))
+
+## [v1.57.0](https://github.com/nextcloud/nextcloudpi/tree/v1.57.0) (2026-04-04) Nextcloud 33, new previewgenerator, fixes
+
+### Changes
+
+- Support for Nextcloud 33
+- Migrate to upstream previewgenerator (fixes [#2098](https://github.com/nextcloud/nextcloudpi/issues/2098))
+- Set overwrite.cli.url during NCP activation (fixes [#2087](https://github.com/nextcloud/nextcloudpi/issues/2087))
+- Add option to check for incompatible apps in nc-update-nextcloud and nc-autoupdate-nc (on by default)
+
+### Fixes
+
+- Fix outdated OS version being picked up in ncp_diag ([#2090](https://github.com/nextcloud/nextcloudpi/pull/2090) , thanks @CrazyWolf13)
+- Fix(ncp-web): prevent XSS via log output and undefined array key warning ([#2096](https://github.com/nextcloud/nextcloudpi/pull/2096), thanks @aroldobossoni)
+- Fix trusted proxy not being respected by Apache
+
+### Development related
+
+- Reenable and fix update tests for incus and VM targets
+- Disable dist-upgrade test for VM target
+
+## [v1.56.0](https://github.com/nextcloud/nextcloudpi/tree/v1.56.0) (2025-11-19) Nextcloud 32 and fixes
+
+### Changes
+
+- Support for Nextcloud 32
+- Add service workers for Nextcloud's AI functionality
+
+### Fixes
+
+- Fix broken IPv6 addresses added to trusted IPs ([#2060](https://github.com/nextcloud/nextcloudpi/issues/2060), thanks @lukaszgoworko)
+- Fix unnecessary reinstallation of notify_push app during updates ([#2069](https://github.com/nextcloud/nextcloudpi/issues/2069), thanks @lovenemesis)
+
 ## [v1.55.4](https://github.com/nextcloud/nextcloudpi/tree/v1.55.3) (2025-03-24) Nextcloud 31 and fixes
 
 ### Changes
